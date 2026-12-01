@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LA Open GeoServer &amp; UCSB FrameFinder — GeoBlacklight Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top Header Bar -->
+    <header id="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>LA Open GeoServer <span class="brand-sep">/</span> <span class="accent-amber">UCSB FrameFinder</span></h1>
+          <div class="brand-sub">
+            <span class="pill pill-public" title="Strictly dct_accessRights_s = Public">PUBLIC ACCESS ONLY</span>
+            <span id="postgis-status" class="pill pill-db">PostGIS 16 · Connecting…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="region-presets" role="group" aria-label="Los Angeles Quick Regions">
+        <button class="preset-btn active" data-region="dtla">Downtown LA</button>
+        <button class="preset-btn" data-region="hollywood">Hollywood</button>
+        <button class="preset-btn" data-region="santamonica">Santa Monica</button>
+        <button class="preset-btn" data-region="harbor">LA Harbor</button>
+        <button class="preset-btn" data-region="basin">LA Basin</button>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="basemap-select" class="select-compact" title="Switch Basemap (No API Key)">
+          <option value="osm-dark" selected>OpenStreetMap (Dark)</option>
+          <option value="osm-standard">OpenStreetMap (Standard)</option>
+          <option value="usgs-imagery">USGS Aerial Imagery</option>
+          <option value="usgs-topo">USGS National Map Topo</option>
+        </select>
+        <button id="toggle-sql-btn" class="btn btn-secondary">
+          <span class="mono">&lt;/&gt;</span> Spatial SQL
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Studio Workspace -->
+    <main id="workspace">
+      <!-- Left Sidebar: UCSB FrameFinder / GeoBlacklight Catalog / Allmaps IIIF -->
+      <aside id="left-sidebar">
+        <nav class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="framefinder" role="tab">
+            FrameFinder
+            <span id="ff-count-badge" class="badge">0</span>
+          </button>
+          <button class="tab-btn" data-tab="catalog" role="tab">
+            Catalog
+            <span id="cat-count-badge" class="badge">0</span>
+          </button>
+          <button class="tab-btn" data-tab="allmaps" role="tab">
+            Allmaps IIIF
+          </button>
+        </nav>
+
+        <!-- TAB 1: UCSB AERIAL PHOTOGRAPHY FRAMEFINDER -->
+        <section id="tab-framefinder" class="tab-panel active">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <div>
+                <h2>UCSB Aerial Photo FrameFinder</h2>
+                <p class="muted">UC Santa Barbara Library MIL · Los Angeles &amp; SoCal Flights</p>
+              </div>
+              <label class="switch" title="Toggle FrameFinder layer on map">
+                <input type="checkbox" id="ff-active-toggle" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <label>Flight Era</label>
+                <span id="ff-year-readout" class="mono accent-amber">1927 – 2011</span>
+              </div>
+              <div class="dual-range">
+                <input type="range" id="ff-year-min" min="1925" max="2015" value="1927" step="1" />
+                <input type="range" id="ff-year-max" min="1925" max="2015" value="2011" step="1" />
+              </div>
+              <div class="legend-ramp" title="FrameFinder Symbology by Flight Year">
+                <span>1927</span>
+                <div class="ramp-bar"></div>
+                <span>1969</span>
+                <div class="ramp-bar ramp-bar-2"></div>
+                <span>2011</span>
+              </div>
+            </div>
+
+            <div id="ff-decade-bars" class="decade-bars" title="Click a decade to filter"></div>
+
+            <div class="control-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="ff-scanned-only" checked />
+                <span>Scanned Free Download (.TIF) only</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="ff-show-footprints" />
+                <span>Show 9×9" ground footprints</span>
+              </label>
+            </div>
+
+            <div class="search-row">
+              <input type="text" id="ff-flight-input" class="input" placeholder="Filter Flight ID (e.g. C-87, C-300, AMI-LA-81)…" />
+              <button id="ff-clear-flight" class="btn btn-ghost btn-sm" title="Clear Flight Filter">Clear</button>
+            </div>
+
+            <div class="btn-row">
+              <button id="ff-live-query-btn" class="btn btn-amber btn-full">
+                Query Live UCSB Service in Viewport
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-subheader">
+            <span>Flights in Current Viewport</span>
+            <span id="ff-viewport-stats" class="mono muted">—</span>
+          </div>
+          <div id="ff-flights-list" class="scroll-list"></div>
+        </section>
+
+        <!-- TAB 2: GEOBLACKLIGHT PUBLIC CATALOG -->
+        <section id="tab-catalog" class="tab-panel">
+          <div class="panel-card compact">
+            <div class="search-row">
+              <input type="text" id="cat-search-input" class="input" placeholder="Search Los Angeles layers, HOLC, Metro, IIIF…" />
+            </div>
+            <div class="facet-pills" id="cat-source-facets">
+              <button class="facet-pill active" data-source="">All</button>
+              <button class="facet-pill" data-source="framefinder">FrameFinder</button>
+              <button class="facet-pill" data-source="postgis">PostGIS</button>
+              <button class="facet-pill" data-source="allmaps">Allmaps</button>
+              <button class="facet-pill" data-source="wms">WMS</button>
+              <button class="facet-pill" data-source="xyz">XYZ</button>
+              <button class="facet-pill" data-source="remote_geojson">GeoJSON</button>
+            </div>
+            <label class="checkbox-label small-check">
+              <input type="checkbox" id="cat-bbox-filter" />
+              <span>Filter catalog to current map extent</span>
+            </label>
+          </div>
+          <div id="catalog-list" class="scroll-list"></div>
+        </section>
+
+        <!-- TAB 3: ALLMAPS IIIF GEOREFERENCED MAPS -->
+        <section id="tab-allmaps" class="tab-panel">
+          <div class="panel-card">
+            <h2>Allmaps IIIF Georeferenced Maps</h2>
+            <p class="muted">
+              Live WebGL IIIF warping via <code class="mono">@allmaps/leaflet</code> and <code class="mono">annotations.allmaps.org</code>.
+              Discover georeferenced LA maps or resolve any Allmaps ID / IIIF manifest.
+            </p>
+            <div class="search-row" style="margin-top: 10px;">
+              <input type="text" id="allmaps-url-input" class="input" placeholder="Allmaps ID, annotation URL, or IIIF manifest…" />
+              <button id="allmaps-resolve-btn" class="btn btn-primary btn-sm">Load</button>
+            </div>
+            <div id="allmaps-resolve-msg" class="inline-msg"></div>
+            <button id="allmaps-discover-btn" class="btn btn-secondary btn-full" style="margin-top: 8px;">
+              Discover Allmaps at Map Center
+            </button>
+          </div>
+          <div class="panel-subheader">
+            <span>Discovered Allmaps Overlays</span>
+            <span id="allmaps-discover-count" class="mono muted">0</span>
+          </div>
+          <div id="allmaps-discover-list" class="scroll-list"></div>
+        </section>
+      </aside>
+
+      <!-- Center Map Canvas + Bottom SQL Drawer -->
+      <section id="center-stage">
+        <div id="map-wrapper">
+          <div id="map"></div>
+          <div id="map-hud-bottom-left" class="map-hud">
+            <span id="hud-coords" class="mono">34.0522° N, 118.2437° W · Z12</span>
+            <span class="hud-sep">|</span>
+            <span id="hud-active-count" class="mono">0 active layers</span>
+          </div>
+          <div id="toast-container"></div>
+        </div>
+
+        <!-- Collapsible PostGIS 16 Spatial SQL Console -->
+        <div id="sql-drawer" class="collapsed">
+          <div class="sql-drawer-header">
+            <div class="sql-title">
+              <span class="mono accent-cyan">PostGIS 16 Spatial SQL Console</span>
+              <span class="pill pill-safe">statement_timeout = 5s · sql_console_user</span>
+            </div>
+            <div class="sql-presets-bar">
+              <select id="sql-preset-select" class="select-compact">
+                <option value="">Load LA Spatial SQL Preset…</option>
+                <option value="holc_airphotos">1927–1940 Scanned Air Photos in Grade D Redlined Tracts</option>
+                <option value="hood_coverage">LA Neighborhoods by Scanned UCSB Air Photo Count</option>
+                <option value="metro_faults">500m Metro Station Buffers Intersecting Fault Zones</option>
+                <option value="annex_1920s">Early LA Annexations (1781–1926) &amp; Area</option>
+                <option value="fairchild_1927">1927 Fairchild C-87 High-Res Air Photo Footprints</option>
+              </select>
+              <button id="sql-run-btn" class="btn btn-primary btn-sm">Run Query (Ctrl+Enter)</button>
+              <button id="sql-add-layer-btn" class="btn btn-amber btn-sm" disabled>Add Result to Map</button>
+              <button id="sql-close-btn" class="btn btn-ghost btn-sm" title="Close SQL Console">✕</button>
+            </div>
+          </div>
+          <div class="sql-drawer-body">
+            <div class="sql-left-pane">
+              <div class="sql-schema-bar" id="sql-schema-chips"></div>
+              <textarea id="sql-editor" spellcheck="false">SELECT h.holc_id, h.grade, h.grade_desc, COUNT(f.id) AS scanned_photos, h.geom
+FROM la_holc_redlining_1939 h
+JOIN ucsb_airphoto_frames f
+  ON ST_Intersects(h.geom, f.geom)
+WHERE h.grade = 'D' AND f.has_scan = TRUE AND f.flight_year <= 1945
+GROUP BY h.id, h.holc_id, h.grade, h.grade_desc, h.geom
+ORDER BY scanned_photos DESC;</textarea>
+            </div>
+            <div class="sql-right-pane">
+              <div class="sql-result-meta" id="sql-result-meta">Ready. Execute any PostGIS SELECT query returning geometry or attributes.</div>
+              <div class="sql-table-wrap" id="sql-table-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Simultaneous Multi-Layer Stack & Frame / Feature Inspector -->
+      <aside id="right-sidebar">
+        <div class="right-section stack-section">
+          <div class="panel-subheader sticky">
+            <span>Active Layer Stack <span class="muted">(Top renders first)</span></span>
+            <span id="stack-count-badge" class="badge">0</span>
+          </div>
+          <div id="active-layers-list" class="scroll-list"></div>
+        </div>
+
+        <div class="right-section inspector-section">
+          <div class="panel-subheader sticky">
+            <span>Inspector &amp; Air Photo Preview</span>
+            <button id="inspector-clear-btn" class="btn-link">Clear</button>
+          </div>
+          <div id="inspector-body" class="inspector-body">
+            <div class="empty-state">
+              <p>Click any <strong>UCSB FrameFinder</strong> dot to inspect flight metadata, preview the scanned <code>.TIF</code> aerial photo, or drape it onto Los Angeles.</p>
+              <p class="muted" style="margin-top:8px;">Click any PostGIS polygon, Metro line, or HOLC zone to inspect spatial attributes.</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@allmaps/leaflet/dist/bundled/allmaps-leaflet-1.9.umd.js" crossorigin=""></script>
+  <script type="module" src="/static/app.js?v=3"></script>
+</body>
+</html>
