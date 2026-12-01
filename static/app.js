@@ -80,9 +80,15 @@ const state = {
   map: null,
   basemapLayer: null,
   catalogRecords: [],
+  localCatalogRecords: [],
+  gblInstances: [],
+  selectedInstances: new Set(),
+  instanceStatuses: {},
+  federatedLoaded: false,
+  federatedLoading: false,
   activeLayers: [], // Ordered top (index 0) -> bottom
   selectedHighlightLayer: null,
-  catFilters: { q: "", source: "", useBbox: false },
+  catFilters: { q: "", scope: "all", format: "", useBbox: false },
   ff: {
     yearMin: 1927,
     yearMax: 2011,
@@ -157,7 +163,7 @@ function initMap() {
     preferCanvas: true,
   });
 
-  setBasemap("osm-dark");
+  setBasemap("osm-standard");
 
   // Selection highlight pane always above active layers
   const hlPane = state.map.createPane("highlight-pane");
@@ -170,7 +176,7 @@ function initMap() {
       scheduleFrameFinderRefresh(false);
     }
     if (state.catFilters.useBbox) {
-      fetchCatalog();
+      fetchFederatedCatalog();
     }
   });
 
@@ -186,7 +192,7 @@ function initMap() {
 }
 
 function setBasemap(key) {
-  const cfg = BASEMAPS[key] || BASEMAPS["osm-dark"];
+  const cfg = BASEMAPS[key] || BASEMAPS["osm-standard"];
   if (state.basemapLayer) {
     state.map.removeLayer(state.basemapLayer);
   }
@@ -493,10 +499,128 @@ function renderActiveLayersStack() {
 // =========================================================================
 // LOADING LAYERS FROM CATALOG / ALLMAPS / POSTGIS / FRAMEFINDER
 // =========================================================================
+function bboxIntersectsCurrentMap(bbox) {
+  if (!bbox || bbox.length !== 4 || !state.map) return true;
+  const b = state.map.getBounds();
+  const [w, s, e, n] = bbox;
+  return !(e < b.getWest() || w > b.getEast() || n < b.getSouth() || s > b.getNorth());
+}
+
+function inferFormatCategory(rec) {
+  if (rec.format_category) return rec.format_category;
+  const s = (rec.layer_source_type || "").toLowerCase();
+  if (s === "allmaps" || s === "iiif") return "scanned_map";
+  if (s === "cog" || s === "xyz") return "raster";
+  return "vector";
+}
+
+function renderFormatGraphic(formatCategory, geomType = "") {
+  const cat = formatCategory || "vector";
+  const g = (geomType || "").toLowerCase();
+
+  if (cat === "raster") {
+    return `
+      <div class="format-glyph fmt-raster" title="GIS Raster (GeoTIFF / Elevation / Imagery)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+          <rect x="3" y="3" width="6" height="6" fill="currentColor" fill-opacity="0.16" />
+          <rect x="9" y="3" width="6" height="6" fill="currentColor" fill-opacity="0.48" />
+          <rect x="15" y="3" width="6" height="6" fill="currentColor" fill-opacity="0.08" />
+          <rect x="3" y="9" width="6" height="6" fill="currentColor" fill-opacity="0.58" />
+          <rect x="9" y="9" width="6" height="6" fill="currentColor" fill-opacity="0.24" />
+          <rect x="15" y="9" width="6" height="6" fill="currentColor" fill-opacity="0.42" />
+          <rect x="3" y="15" width="6" height="6" fill="currentColor" fill-opacity="0.10" />
+          <rect x="9" y="15" width="6" height="6" fill="currentColor" fill-opacity="0.34" />
+          <rect x="15" y="15" width="6" height="6" fill="currentColor" fill-opacity="0.68" />
+        </svg>
+        <span class="format-glyph-sub">Raster</span>
+      </div>
+    `;
+  }
+
+  if (cat === "scanned_map") {
+    return `
+      <div class="format-glyph fmt-scanned_map" title="Scanned Historical Map (IIIF / Allmaps)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+          <path d="M3 5.5 L9 3.5 L15 5.8 L21 3.8 L21 18.5 L15 20.5 L9 18.2 L3 20.2 Z" fill="currentColor" fill-opacity="0.06" />
+          <line x1="9" y1="3.5" x2="9" y2="18.2" />
+          <line x1="15" y1="5.8" x2="15" y2="20.5" />
+          <circle cx="12" cy="11.5" r="2.2" stroke="#8b1a1a" stroke-width="1.3" />
+          <line x1="12" y1="8" x2="12" y2="15" stroke="#8b1a1a" stroke-width="1.1" />
+        </svg>
+        <span class="format-glyph-sub">Map</span>
+      </div>
+    `;
+  }
+
+  // GIS Vector (adapts subtly for Point / Line / Polygon)
+  if (g.includes("point")) {
+    return `
+      <div class="format-glyph fmt-vector" title="GIS Vector (Points)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+          <circle cx="7" cy="7.5" r="2.3" fill="#8b1a1a" stroke="#8b1a1a" />
+          <circle cx="17" cy="6.5" r="2.3" fill="#8b1a1a" stroke="#8b1a1a" />
+          <circle cx="12.5" cy="13.5" r="2.3" fill="#8b1a1a" stroke="#8b1a1a" />
+          <circle cx="6.5" cy="17.5" r="2.3" fill="#8b1a1a" stroke="#8b1a1a" />
+          <circle cx="17.5" cy="17" r="2.3" fill="#8b1a1a" stroke="#8b1a1a" />
+        </svg>
+        <span class="format-glyph-sub">Vector</span>
+      </div>
+    `;
+  }
+  if (g.includes("line")) {
+    return `
+      <div class="format-glyph fmt-vector" title="GIS Vector (Lines)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <polyline points="4,17 9.5,8 14.5,14 20,6" />
+          <circle cx="4" cy="17" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+          <circle cx="9.5" cy="8" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+          <circle cx="14.5" cy="14" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+          <circle cx="20" cy="6" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+        </svg>
+        <span class="format-glyph-sub">Vector</span>
+      </div>
+    `;
+  }
+  return `
+    <div class="format-glyph fmt-vector" title="GIS Vector (Polygons / Features)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <polygon points="4.5,17.5 8,5.5 19.5,8 16,18.5" fill="currentColor" fill-opacity="0.08" />
+        <circle cx="4.5" cy="17.5" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+        <circle cx="8" cy="5.5" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+        <circle cx="19.5" cy="8" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+        <circle cx="16" cy="18.5" r="2" fill="#8b1a1a" stroke="#8b1a1a" />
+      </svg>
+      <span class="format-glyph-sub">Vector</span>
+    </div>
+  `;
+}
+
+function formatLayerTypeLabel(srcType) {
+  switch ((srcType || "").toLowerCase()) {
+    case "wms":
+      return "Live Map";
+    case "allmaps":
+      return "Warped Map";
+    case "iiif":
+      return "Scanned Map";
+    case "cog":
+      return "GeoTIFF";
+    case "postgis":
+    case "remote_geojson":
+      return "Vector";
+    case "xyz":
+      return "Tile Map";
+    case "framefinder":
+      return "Air Photos";
+    default:
+      return "Extent Only";
+  }
+}
+
 async function toggleCatalogLayer(record) {
   if (isLayerActive(record.id)) {
     removeLayer(record.id);
-    showToast(`Removed "${record.dct_title_s}"`);
+    showToast(`Hid "${record.dct_title_s}"`);
     return;
   }
 
@@ -504,6 +628,19 @@ async function toggleCatalogLayer(record) {
     document.getElementById("ff-active-toggle").checked = true;
     await refreshFrameFinder(false);
     return;
+  }
+
+  // Hydrate & verify remote records (WMS health probe + IIIF image extraction + Allmaps check)
+  if (
+    record.is_remote &&
+    (!record.hydrated || record.layer_source_type === "iiif" || record.layer_source_type === "wms")
+  ) {
+    try {
+      record = await hydrateRemoteRecord(record);
+    } catch (err) {
+      showToast(`Metadata resolve failed: ${err.message}`, "error");
+      return;
+    }
   }
 
   const paneName = ensurePane(record.id);
@@ -521,32 +658,87 @@ async function toggleCatalogLayer(record) {
       leafletLayer = createAllmapsWarpedLayer(
         annotationUrl,
         paneName,
-        style.opacity ?? 0.82
+        style.opacity ?? 0.84
       );
     } else if (record.layer_source_type === "wms") {
-      const wmsUrl = refs["http://www.opengis.net/def/serviceType/ogc/wms"];
+      const rawWmsUrl = refs["http://www.opengis.net/def/serviceType/ogc/wms"];
       const wmsLayers = refs["urn:wms:layers"] || "0";
-      leafletLayer = L.tileLayer.wms(wmsUrl, {
+      const proxiedWms =
+        rawWmsUrl && (rawWmsUrl.startsWith("http://") || rawWmsUrl.startsWith("https://"))
+          ? `/api/proxy/wms?url=${encodeURIComponent(rawWmsUrl)}`
+          : rawWmsUrl;
+      leafletLayer = L.tileLayer.wms(proxiedWms, {
         pane: paneName,
         layers: wmsLayers,
         format: "image/png",
         transparent: true,
-        opacity: style.opacity ?? 0.72,
+        opacity: style.opacity ?? 0.8,
         attribution: record.dct_provenance_s,
       });
+    } else if (record.layer_source_type === "cog") {
+      const cogUrl = refs["urn:cog:url"] || refs["https://github.com/cogeotiff/cog-spec"];
+      if (!cogUrl || !record.bbox_array || record.bbox_array.length !== 4) {
+        throw new Error("COG raster is missing geographic bounds");
+      }
+      const [w, s, e, n] = record.bbox_array;
+      showToast(`Rendering GeoTIFF "${record.dct_title_s}"…`, "info", 2800);
+      leafletLayer = L.imageOverlay(
+        `/api/proxy/cog?url=${encodeURIComponent(cogUrl)}`,
+        [
+          [s, w],
+          [n, e],
+        ],
+        {
+          pane: paneName,
+          opacity: style.opacity ?? 0.85,
+          interactive: true,
+        }
+      );
+      leafletLayer.on("click", () => renderGeoBlacklightInspector(record));
+    } else if (record.layer_source_type === "iiif") {
+      const imgUrl = refs["urn:iiif:image_url"];
+      renderGeoBlacklightInspector(record);
+      if (imgUrl && record.bbox_array && record.bbox_array.length === 4) {
+        const [w, s, e, n] = record.bbox_array;
+        const proxiedImg = `/api/proxy/image?url=${encodeURIComponent(imgUrl)}`;
+        leafletLayer = L.imageOverlay(
+          proxiedImg,
+          [
+            [s, w],
+            [n, e],
+          ],
+          {
+            pane: paneName,
+            opacity: style.opacity ?? 0.86,
+            interactive: true,
+          }
+        );
+        leafletLayer.on("error", () => {
+          showToast(`IIIF image failed to load for "${record.dct_title_s}"`, "error");
+        });
+        leafletLayer.on("click", () => renderGeoBlacklightInspector(record));
+      } else if (record.bbox_array && record.bbox_array.length === 4) {
+        leafletLayer = buildExtentFootprintLayer(record, paneName, "#8b1a1a", style.opacity ?? 0.78);
+      } else {
+        showToast(`Opened IIIF map preview for "${record.dct_title_s}" in Inspector`);
+        return;
+      }
     } else if (record.layer_source_type === "xyz") {
       const xyzUrl = refs["https://schema.org/DownloadAction"];
       leafletLayer = L.tileLayer(xyzUrl, {
         pane: paneName,
         maxZoom: 19,
-        opacity: style.opacity ?? 0.6,
+        opacity: style.opacity ?? 0.65,
         attribution: record.dct_provenance_s,
       });
     } else if (
       record.layer_source_type === "postgis" ||
       record.layer_source_type === "remote_geojson"
     ) {
-      const geojsonUrl = refs["http://geojson.org/geojson-spec.html"];
+      let geojsonUrl = refs["http://geojson.org/geojson-spec.html"];
+      if (geojsonUrl && (geojsonUrl.startsWith("http://") || geojsonUrl.startsWith("https://"))) {
+        geojsonUrl = `/api/proxy/geojson?url=${encodeURIComponent(geojsonUrl)}`;
+      }
       showToast(`Loading ${record.dct_title_s}…`, "info", 1600);
       const resp = await fetch(geojsonUrl);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -560,6 +752,24 @@ async function toggleCatalogLayer(record) {
         categorical: style.categorical || null,
         layerTitle: record.dct_title_s,
       });
+    } else if (
+      record.layer_source_type === "bbox_footprint" ||
+      record.layer_source_type === "geoblacklight"
+    ) {
+      renderGeoBlacklightInspector(record);
+      if (record.wms_error) {
+        showToast(
+          `${record.instance_short} WMS unavailable (${record.wms_error}) — showing geographic extent instead`,
+          "error",
+          6500
+        );
+      }
+      if (record.bbox_array && record.bbox_array.length === 4) {
+        leafletLayer = buildExtentFootprintLayer(record, paneName, "#8b1a1a", style.opacity ?? 0.72);
+      } else {
+        showToast(`Opened metadata & download links for "${record.dct_title_s}" in Inspector`);
+        return;
+      }
     }
 
     if (!leafletLayer) {
@@ -571,7 +781,7 @@ async function toggleCatalogLayer(record) {
       title: record.dct_title_s,
       sourceType: record.layer_source_type,
       visible: true,
-      opacity: style.opacity ?? 0.75,
+      opacity: style.opacity ?? 0.8,
       color: style.color || "#38bdf8",
       customColor: false,
       weight: style.weight || 1.8,
@@ -580,30 +790,76 @@ async function toggleCatalogLayer(record) {
       paneName,
       leafletLayer,
     });
-    showToast(`Added "${record.dct_title_s}"`);
+
+    // Always bring off-screen or remote layers into view so the user immediately sees them draw
+    if (record.bbox_array && (record.is_remote || !bboxIntersectsCurrentMap(record.bbox_array))) {
+      zoomToBbox(record.bbox_array);
+    }
+    showToast(`Showing "${record.dct_title_s}" (${formatLayerTypeLabel(record.layer_source_type)})`);
   } catch (err) {
     showToast(`Failed to load layer: ${err.message}`, "error");
   }
 }
 
+function buildExtentFootprintLayer(record, paneName, color, opacity) {
+  const [w, s, e, n] = record.bbox_array;
+  const envGeojson = {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {
+          title: record.dct_title_s,
+          provenance: record.dct_provenance_s,
+          access: record.dct_accessRights_s,
+          year: record.solr_year_i || "—",
+          portal: record.item_url || "",
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [w, s],
+              [e, s],
+              [e, n],
+              [w, n],
+              [w, s],
+            ],
+          ],
+        },
+      },
+    ],
+  };
+  return buildVectorGeoJSONLayer(envGeojson, {
+    paneName,
+    color,
+    opacity,
+    weight: 2.2,
+    layerTitle: record.dct_title_s,
+  });
+}
+
 function buildVectorGeoJSONLayer(geojson, opts) {
+  const paneRenderer = L.canvas({ pane: opts.paneName });
   return L.geoJSON(geojson, {
     pane: opts.paneName,
+    renderer: paneRenderer,
     pointToLayer: (feature, latlng) => {
       return L.circleMarker(latlng, {
         pane: opts.paneName,
+        renderer: paneRenderer,
         radius: opts.radius || 5,
         color: "#ffffff",
-        fillColor: opts.color || "#06b6d4",
-        weight: 1.2,
+        fillColor: opts.color || "#8b1a1a",
+        weight: 1.3,
         opacity: opts.opacity ?? 0.9,
         fillOpacity: (opts.opacity ?? 0.9) * 0.85,
       });
     },
     style: (feature) => {
       const gtype = feature?.geometry?.type || "";
-      let stroke = opts.color || "#38bdf8";
-      let fill = opts.color || "#38bdf8";
+      let stroke = opts.color || "#8b1a1a";
+      let fill = opts.color || "#8b1a1a";
       if (opts.categorical === "holc" && feature.properties?.fill_color) {
         stroke = feature.properties.fill_color;
         fill = feature.properties.fill_color;
@@ -616,9 +872,9 @@ function buildVectorGeoJSONLayer(geojson, opts) {
       return {
         color: stroke,
         fillColor: fill,
-        weight: opts.weight || 1.4,
-        opacity: Math.min(1, (opts.opacity ?? 0.6) + 0.2),
-        fillOpacity: (opts.opacity ?? 0.6) * 0.55,
+        weight: opts.weight || 1.6,
+        opacity: Math.min(1, (opts.opacity ?? 0.65) + 0.25),
+        fillOpacity: (opts.opacity ?? 0.65) * 0.45,
       };
     },
     onEachFeature: (feature, layer) => {
@@ -636,22 +892,25 @@ function highlightFeatureGeometry(geometry) {
     state.map.removeLayer(state.selectedHighlightLayer);
   }
   if (!geometry) return;
+  const hlRenderer = L.canvas({ pane: "highlight-pane" });
   state.selectedHighlightLayer = L.geoJSON(geometry, {
     pane: "highlight-pane",
+    renderer: hlRenderer,
     pointToLayer: (_, latlng) =>
       L.circleMarker(latlng, {
         pane: "highlight-pane",
+        renderer: hlRenderer,
         radius: 10,
-        color: "#38bdf8",
-        fillColor: "#38bdf8",
-        fillOpacity: 0.25,
+        color: "#8b1a1a",
+        fillColor: "#8b1a1a",
+        fillOpacity: 0.22,
         weight: 2.5,
       }),
     style: {
-      color: "#38bdf8",
+      color: "#8b1a1a",
       weight: 3,
       dashArray: "6 4",
-      fillColor: "#38bdf8",
+      fillColor: "#8b1a1a",
       fillOpacity: 0.14,
     },
   }).addTo(state.map);
@@ -724,11 +983,13 @@ function renderFrameFinderMapLayer(data) {
   const visible = existing ? existing.visible : true;
 
   const group = L.layerGroup();
+  const ffRenderer = L.canvas({ pane: paneName });
 
   // Optional 9x9 ground footprints underneath points
   if (state.ff.showFootprints && data.footprints?.features?.length) {
     const fpLayer = L.geoJSON(data.footprints, {
       pane: paneName,
+      renderer: ffRenderer,
       style: (f) => {
         const c = customColor ? color : yearToFrameColor(f.properties.flight_year);
         return {
@@ -752,13 +1013,15 @@ function renderFrameFinderMapLayer(data) {
   // Centerpoints
   const ptsLayer = L.geoJSON(data, {
     pane: paneName,
+    renderer: ffRenderer,
     pointToLayer: (feature, latlng) => {
       const p = feature.properties;
       const fill = customColor ? color : yearToFrameColor(p.flight_year);
       return L.circleMarker(latlng, {
         pane: paneName,
+        renderer: ffRenderer,
         radius: p.has_scan ? 6 : 4,
-        color: p.has_scan ? "#ffffff" : "#0b0f17",
+        color: p.has_scan ? "#ffffff" : "#1a1917",
         weight: p.has_scan ? 1.5 : 1,
         fillColor: fill,
         opacity,
@@ -1023,51 +1286,280 @@ function renderVectorInspector(layerTitle, props) {
 }
 
 // =========================================================================
-// GEOBLACKLIGHT PUBLIC CATALOG
+// FEDERATED 20-INSTANCE GEOBLACKLIGHT CATALOG + 50-LAYER LOCAL CA CACHE
 // =========================================================================
+async function loadGeoBlacklightInstances() {
+  try {
+    const resp = await fetch("/api/catalog/instances");
+    const data = await resp.json();
+    state.gblInstances = data.instances || [];
+    state.selectedInstances = new Set(state.gblInstances.map((i) => i.id));
+    renderInstanceMatrix();
+  } catch (err) {
+    showToast(`Failed to load GeoBlacklight instance registry: ${err.message}`, "error");
+  }
+}
+
+function renderInstanceMatrix() {
+  const grid = document.getElementById("cat-instances-grid");
+  const label = document.getElementById("cat-instances-label");
+  if (!grid || !label) return;
+
+  label.textContent = `Portals: ${state.selectedInstances.size}/${state.gblInstances.length}`;
+  grid.innerHTML = state.gblInstances
+    .map((inst) => {
+      const selected = state.selectedInstances.has(inst.id);
+      const st = state.instanceStatuses[inst.id];
+      let dotClass = "";
+      let metaTxt = "";
+      let extLink = "";
+      let chipExtra = "";
+      let titleTip = `${inst.name}${inst.via_mirror ? ` (via ${inst.via_mirror})` : " (Direct JSON)"}`;
+
+      if (state.federatedLoading && selected) {
+        dotClass = "loading";
+      } else if (st) {
+        if (st.state === "ok") {
+          dotClass = "ok";
+          metaTxt = `<span class="inst-hits">${st.hits}</span>`;
+          titleTip += ` · ${st.hits} public hits (${st.latency_ms}ms)`;
+        } else if (st.state === "waf_blocked") {
+          dotClass = "waf";
+          chipExtra = "waf";
+          metaTxt = `<span class="inst-hits">WAF</span>`;
+          extLink = `<a class="inst-ext-link" href="${escapeHtml(st.browser_search_url || inst.home_url)}" target="_blank" rel="noopener" title="Open ${escapeHtml(inst.name)} search in browser" onclick="event.stopPropagation()">↗</a>`;
+          titleTip += ` · ${st.note}`;
+        } else {
+          dotClass = "error";
+          metaTxt = `<span class="inst-hits">err</span>`;
+          titleTip += ` · ${st.note}`;
+        }
+      }
+
+      return `
+        <span class="instance-chip ${selected ? "selected" : ""} ${chipExtra}" data-inst-id="${escapeHtml(inst.id)}" title="${escapeHtml(titleTip)}">
+          <span class="inst-dot ${dotClass}"></span>
+          <span>${escapeHtml(inst.short_name)}</span>
+          ${metaTxt}
+          ${extLink}
+        </span>
+      `;
+    })
+    .join("");
+
+  grid.querySelectorAll(".instance-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const id = chip.dataset.instId;
+      if (state.selectedInstances.has(id)) {
+        state.selectedInstances.delete(id);
+      } else {
+        state.selectedInstances.add(id);
+      }
+      renderInstanceMatrix();
+    });
+  });
+}
+
 async function fetchCatalog() {
+  // Fast local PostGIS 50-layer California cache (used on initial boot for instant starter stack)
+  try {
+    const resp = await fetch("/api/catalog");
+    const data = await resp.json();
+    state.localCatalogRecords = (data.records || []).map((r) => ({
+      ...r,
+      instance_id: "local",
+      instance_name: "Local CA Cache (PostGIS 16)",
+      instance_short: "Local Cache",
+      is_remote: false,
+      hydrated: true,
+    }));
+    if (!state.federatedLoaded) {
+      state.catalogRecords = state.localCatalogRecords;
+      document.getElementById("cat-count-badge").textContent = String(state.catalogRecords.length);
+      renderCatalogList();
+    }
+  } catch (err) {
+    showToast(`Failed to load local catalog: ${err.message}`, "error");
+  }
+}
+
+async function fetchFederatedCatalog() {
+  const scope = state.catFilters.scope || "all";
+  const includeLocal = scope !== "remote";
+  const includeRemote = scope !== "local";
+
   const params = new URLSearchParams();
   if (state.catFilters.q) params.set("q", state.catFilters.q);
-  if (state.catFilters.source) params.set("source", state.catFilters.source);
-  if (state.catFilters.useBbox && state.map) params.set("bbox", getMapBboxParam());
+  if (state.catFilters.format) params.set("format", state.catFilters.format);
+  params.set("include_local", String(includeLocal));
+  params.set("per_instance", "3");
+  if (state.catFilters.useBbox && state.map) {
+    params.set("bbox", getMapBboxParam());
+  }
+  const selArr = includeRemote ? Array.from(state.selectedInstances) : [];
+  if (selArr.length === 0) {
+    params.set("instances", "none");
+  } else if (selArr.length === state.gblInstances.length) {
+    params.set("instances", "all");
+  } else {
+    params.set("instances", selArr.join(","));
+  }
+
+  state.federatedLoading = true;
+  renderInstanceMatrix();
+  const summaryEl = document.getElementById("cat-federated-summary");
+  const searchBtn = document.getElementById("cat-search-btn");
+  if (searchBtn) {
+    searchBtn.disabled = true;
+    searchBtn.textContent = "Searching…";
+  }
+  if (summaryEl) {
+    summaryEl.innerHTML = `<span>Searching ${selArr.length ? `${selArr.length} GeoBlacklight portals` : ""}${selArr.length && includeLocal ? " + " : ""}${includeLocal ? "50-layer CA cache" : ""}…</span>`;
+  }
 
   try {
-    const resp = await fetch(`/api/catalog?${params.toString()}`);
+    const resp = await fetch(`/api/catalog/federated?${params.toString()}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
+    state.federatedLoaded = true;
     state.catalogRecords = data.records || [];
+    state.instanceStatuses = {};
+    (data.instance_statuses || []).forEach((st) => {
+      state.instanceStatuses[st.id] = st;
+    });
+
     document.getElementById("cat-count-badge").textContent = String(data.total || 0);
+    if (summaryEl) {
+      const wafs = (data.instance_statuses || []).filter((s) => s.state === "waf_blocked");
+      const wafHtml = wafs.length
+        ? `<span class="waf-note">· ${wafs.map((w) => `<a class="inst-ext-link" href="${escapeHtml(w.browser_search_url)}" target="_blank" rel="noopener">${escapeHtml(w.short_name)} WAF ↗</a>`).join(", ")}</span>`
+        : "";
+      const parts = [];
+      if (includeLocal) parts.push(`${data.local_count} CA cache`);
+      if (includeRemote) parts.push(`${data.remote_shown} remote (${data.instances_ok}/${data.instances_queried} live)`);
+      summaryEl.innerHTML = `<span>${parts.join(" + ")} ${wafHtml}</span>`;
+    }
+    renderInstanceMatrix();
     renderCatalogList();
   } catch (err) {
-    showToast(`Failed to load catalog: ${err.message}`, "error");
+    showToast(`Catalog search failed: ${err.message}`, "error");
+    if (summaryEl) {
+      summaryEl.innerHTML = `<span class="waf-note">Search error: ${escapeHtml(err.message)}</span>`;
+    }
+  } finally {
+    state.federatedLoading = false;
+    if (searchBtn) {
+      searchBtn.disabled = false;
+      searchBtn.textContent = "Search";
+    }
+    renderInstanceMatrix();
   }
+}
+
+async function hydrateRemoteRecord(record) {
+  showToast(`Loading ${record.instance_short} map layer…`, "info", 1600);
+  const resp = await fetch(
+    `/api/geoblacklight/resolve?instance=${encodeURIComponent(record.instance_id)}&id=${encodeURIComponent(record.remote_doc_id)}`
+  );
+  const data = await resp.json();
+  if (!resp.ok) {
+    throw new Error(data.error || `HTTP ${resp.status}`);
+  }
+  const idx = state.catalogRecords.findIndex((r) => r.id === record.id);
+  if (idx >= 0) {
+    state.catalogRecords[idx] = data;
+  }
+  renderCatalogList();
+  return data;
+}
+
+function renderGeoBlacklightInspector(rec) {
+  const body = document.getElementById("inspector-body");
+  const refs = rec.dct_references_s || {};
+  const previewImg = refs["urn:iiif:image_url"]
+    ? `/api/proxy/image?url=${encodeURIComponent(refs["urn:iiif:image_url"])}`
+    : refs["urn:cog:url"]
+    ? `/api/proxy/cog?url=${encodeURIComponent(refs["urn:cog:url"])}`
+    : null;
+  const refEntries = Object.entries(refs).filter(
+    ([k, v]) => typeof v === "string" && v.startsWith("http") && !k.startsWith("urn:")
+  );
+  const fcat = inferFormatCategory(rec);
+  const flabel = rec.format_label || (fcat === "raster" ? "GIS Raster" : fcat === "scanned_map" ? "Scanned Map" : "GIS Vector");
+  body.innerHTML = `
+    <div class="card-head-row" style="margin-bottom:8px;">
+      ${renderFormatGraphic(fcat, rec.layer_geom_type_s)}
+      <div class="card-head-meta">
+        <div class="inspector-title" style="margin-bottom:4px;">${escapeHtml(rec.dct_title_s)}</div>
+        <div class="card-badges" style="margin-bottom:0;">
+          <span class="tag ${rec.is_remote ? "tag-instance" : "tag-local"}">${escapeHtml(rec.instance_short || "GeoBlacklight")}</span>
+          <span class="tag tag-${escapeHtml(rec.layer_source_type)}">${escapeHtml(flabel)}</span>
+          <span class="tag tag-public">${escapeHtml(rec.dct_accessRights_s || "Public")}</span>
+          ${rec.solr_year_i ? `<span class="tag tag-year">${rec.solr_year_i}</span>` : ""}
+        </div>
+      </div>
+    </div>
+    ${
+      rec.wms_error
+        ? `<div class="empty-state" style="border-color:var(--red);color:var(--red);margin:8px 0 10px;padding:10px 12px;font-size:13px;"><strong>Upstream WMS Unavailable:</strong> ${escapeHtml(rec.wms_error)}<br/><span class="muted" style="font-size:12px;">The university's GeoServer is not currently serving this layer; its bounding box is shown on the map instead.</span></div>`
+        : ""
+    }
+    ${previewImg ? `<img class="inspector-iiif-preview" src="${escapeHtml(previewImg)}" alt="${escapeHtml(rec.dct_title_s)}" />` : ""}
+    ${rec.dct_description_s ? `<p class="muted" style="font-size:11.5px;margin-bottom:8px;line-height:1.45;">${escapeHtml(rec.dct_description_s)}</p>` : ""}
+    <table class="kv-table">
+      <tr><th>Source</th><td>${escapeHtml(rec.dct_provenance_s || rec.instance_name || "—")}</td></tr>
+      ${rec.via_mirror ? `<tr><th>Index</th><td>Live via ${escapeHtml(rec.via_mirror)}</td></tr>` : ""}
+      ${rec.dcat_bbox ? `<tr><th>Extent</th><td class="mono">${escapeHtml(rec.dcat_bbox)}</td></tr>` : ""}
+      ${rec.item_url ? `<tr><th>Portal Page</th><td><a href="${escapeHtml(rec.item_url)}" target="_blank" rel="noopener">Open in ${escapeHtml(rec.instance_short || "Portal")} ↗</a></td></tr>` : ""}
+      ${refEntries
+        .map(([k, v]) => {
+          const shortKey = k.split("/").pop().split("#").pop() || k;
+          return `<tr><th>${escapeHtml(shortKey)}</th><td><a href="${escapeHtml(v)}" target="_blank" rel="noopener">${escapeHtml(v)}</a></td></tr>`;
+        })
+        .join("")}
+    </table>
+  `;
 }
 
 function renderCatalogList() {
   const list = document.getElementById("catalog-list");
-  if (!state.catalogRecords.length) {
-    list.innerHTML = `<div class="empty-state">No public GeoBlacklight records match your filters.</div>`;
+  const visibleRecords = state.catalogRecords || [];
+
+  if (!visibleRecords.length) {
+    list.innerHTML = `<div class="empty-state">No public records found. Try searching "California", "Los Angeles", "San Diego", or "Santa Barbara".</div>`;
     return;
   }
 
-  list.innerHTML = state.catalogRecords
+  list.innerHTML = visibleRecords
     .map((rec) => {
       const loaded = isLayerActive(rec.id);
+      const badgeClass = rec.is_remote ? "tag-instance" : "tag-local";
+      const badgeText = rec.is_remote ? rec.instance_short || "GBL" : "CA CACHE";
+      const fcat = inferFormatCategory(rec);
+      const flabel = rec.format_label || (fcat === "raster" ? "GIS Raster" : fcat === "scanned_map" ? "Scanned Map" : "GIS Vector");
+      const typeLabel = formatLayerTypeLabel(rec.layer_source_type);
       return `
         <div class="catalog-card ${loaded ? "loaded" : ""}" data-rec-id="${escapeHtml(rec.id)}">
-          <div class="card-badges">
-            <span class="tag tag-${escapeHtml(rec.layer_source_type)}">${escapeHtml(rec.layer_source_type)}</span>
-            <span class="tag tag-public">${escapeHtml(rec.dct_accessRights_s)}</span>
-            ${rec.solr_year_i ? `<span class="tag tag-year">${rec.solr_year_i}</span>` : ""}
-            <span class="tag tag-year">${escapeHtml(rec.layer_geom_type_s)}</span>
+          <div class="card-head-row">
+            ${renderFormatGraphic(fcat, rec.layer_geom_type_s)}
+            <div class="card-head-meta">
+              <div class="card-badges">
+                <span class="tag ${badgeClass}">${escapeHtml(badgeText)}</span>
+                <span class="tag tag-${escapeHtml(rec.layer_source_type)}">${escapeHtml(flabel)} · ${escapeHtml(typeLabel)}</span>
+                ${rec.solr_year_i ? `<span class="tag tag-year">${rec.solr_year_i}</span>` : ""}
+              </div>
+              <div class="catalog-title" style="margin-bottom:0;">${escapeHtml(rec.dct_title_s)}</div>
+            </div>
           </div>
-          <div class="catalog-title">${escapeHtml(rec.dct_title_s)}</div>
           <div class="catalog-desc">${escapeHtml(rec.dct_description_s || "")}</div>
           <div class="catalog-footer">
-            <span class="catalog-prov">${escapeHtml(rec.dct_provenance_s)}</span>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <button class="btn-link cat-inspect-btn" type="button">Details</button>
+              ${rec.item_url ? `<a href="${escapeHtml(rec.item_url)}" target="_blank" rel="noopener" class="btn-link">Portal ↗</a>` : ""}
+            </div>
             <div class="card-actions">
-              ${rec.bbox_array ? `<button class="btn btn-ghost btn-sm cat-zoom-btn" title="Zoom to extent">⌖</button>` : ""}
               <button class="btn ${loaded ? "btn-danger" : "btn-primary"} btn-sm cat-toggle-btn">
-                ${loaded ? "Remove" : "+ Add"}
+                ${loaded ? "Hide" : "Show on Map"}
               </button>
             </div>
           </div>
@@ -1080,10 +1572,18 @@ function renderCatalogList() {
     const rec = state.catalogRecords.find((r) => r.id === card.dataset.recId);
     if (!rec) return;
     card.querySelector(".cat-toggle-btn").addEventListener("click", () => toggleCatalogLayer(rec));
-    const zBtn = card.querySelector(".cat-zoom-btn");
-    if (zBtn) {
-      zBtn.addEventListener("click", () => zoomToBbox(rec.bbox_array));
-    }
+    card.querySelector(".cat-inspect-btn").addEventListener("click", async () => {
+      try {
+        const target =
+          rec.is_remote && (!rec.hydrated || rec.layer_source_type === "iiif")
+            ? await hydrateRemoteRecord(rec)
+            : rec;
+        renderGeoBlacklightInspector(target);
+        if (target.bbox_array) zoomToBbox(target.bbox_array);
+      } catch (err) {
+        showToast(`Could not load details: ${err.message}`, "error");
+      }
+    });
   });
 }
 
@@ -1359,6 +1859,9 @@ function wireEvents() {
       if (btn.dataset.tab === "allmaps" && !document.getElementById("allmaps-discover-list").children.length) {
         discoverAllmapsAtCenter();
       }
+      if (btn.dataset.tab === "catalog" && !state.federatedLoaded && !state.federatedLoading) {
+        fetchFederatedCatalog();
+      }
     });
   });
 
@@ -1453,26 +1956,61 @@ function wireEvents() {
   });
   document.getElementById("ff-live-query-btn").addEventListener("click", () => refreshFrameFinder(true));
 
-  // GeoBlacklight Catalog controls
-  let catDebounce = null;
-  document.getElementById("cat-search-input").addEventListener("input", (e) => {
-    clearTimeout(catDebounce);
-    catDebounce = setTimeout(() => {
-      state.catFilters.q = e.target.value.trim();
-      fetchCatalog();
-    }, 200);
+  // Simplified GeoBlacklight Catalog controls
+  const catInput = document.getElementById("cat-search-input");
+  const triggerFederatedSearch = () => {
+    state.catFilters.q = catInput.value.trim();
+    fetchFederatedCatalog();
+  };
+  document.getElementById("cat-search-btn").addEventListener("click", triggerFederatedSearch);
+  catInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      triggerFederatedSearch();
+    }
   });
-  document.getElementById("cat-source-facets").querySelectorAll(".facet-pill").forEach((pill) => {
-    pill.addEventListener("click", () => {
-      document.querySelectorAll("#cat-source-facets .facet-pill").forEach((p) => p.classList.remove("active"));
-      pill.classList.add("active");
-      state.catFilters.source = pill.dataset.source;
-      fetchCatalog();
+
+  // 3-way scope bar (All / CA Cache / 20 Portals)
+  document.getElementById("cat-scope-bar").querySelectorAll(".scope-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#cat-scope-bar .scope-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.catFilters.scope = btn.dataset.scope;
+      fetchFederatedCatalog();
     });
   });
+
+  // Format limiter bar (All / GIS Vectors / GIS Rasters / Scanned Maps)
+  document.getElementById("cat-format-bar").querySelectorAll(".format-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#cat-format-bar .format-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.catFilters.format = btn.dataset.format;
+      fetchFederatedCatalog();
+    });
+  });
+
+  // Collapsed-by-default 20-portal drawer
+  document.getElementById("cat-instances-toggle").addEventListener("click", () => {
+    const drawer = document.getElementById("cat-instances-drawer");
+    const caret = document.getElementById("cat-instances-caret");
+    drawer.classList.toggle("collapsed");
+    caret.textContent = drawer.classList.contains("collapsed") ? "▸" : "▾";
+  });
+  document.getElementById("cat-preset-all").addEventListener("click", () => {
+    state.selectedInstances = new Set(state.gblInstances.map((i) => i.id));
+    renderInstanceMatrix();
+    fetchFederatedCatalog();
+  });
+  document.getElementById("cat-preset-featured").addEventListener("click", () => {
+    state.selectedInstances = new Set(state.gblInstances.filter((i) => i.featured).map((i) => i.id));
+    renderInstanceMatrix();
+    fetchFederatedCatalog();
+  });
+
   document.getElementById("cat-bbox-filter").addEventListener("change", (e) => {
     state.catFilters.useBbox = e.target.checked;
-    fetchCatalog();
+    fetchFederatedCatalog();
   });
 
   // Allmaps IIIF controls
@@ -1498,7 +2036,12 @@ function wireEvents() {
 async function boot() {
   initMap();
   wireEvents();
-  await Promise.all([checkHealth(), fetchCatalog(), loadPostGISTablesSchema()]);
+  await Promise.all([
+    checkHealth(),
+    fetchCatalog(),
+    loadGeoBlacklightInstances(),
+    loadPostGISTablesSchema(),
+  ]);
 
   // Activate curated Los Angeles starter stack simultaneously:
   // 1. 1906 Library of Congress LA Streetcar Map (Allmaps IIIF) at 60% opacity (bottom)
@@ -1511,10 +2054,17 @@ async function boot() {
   }
   const laHoods = state.catalogRecords.find((r) => r.id === "postgis-la-neighborhoods");
   if (laHoods) {
-    laHoods.default_style = { ...laHoods.default_style, opacity: 0.35 };
+    laHoods.default_style = { ...laHoods.default_style, color: "#8b1a1a", fillColor: "#8b1a1a", opacity: 0.42 };
     await toggleCatalogLayer(laHoods);
   }
   await refreshFrameFinder(false);
 }
+
+window.addEventListener("error", (ev) => {
+  showToast(`UI error: ${ev.message}`, "error", 6000);
+});
+window.addEventListener("unhandledrejection", (ev) => {
+  showToast(`Async error: ${ev.reason?.message || ev.reason}`, "error", 6000);
+});
 
 boot();

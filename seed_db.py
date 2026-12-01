@@ -7,6 +7,7 @@ creates a safe SQL console role, and registers strictly Public GeoBlacklight cat
 
 import json
 import re
+import sys
 import time
 from datetime import datetime, timezone
 import httpx
@@ -1074,6 +1075,700 @@ def seed_geoblacklight_catalog(conn):
             },
             "default_style": {"color": "#38bdf8", "opacity": 0.95, "weight": 3.5},
         },
+        # --- EXPANDED LOCAL CACHE: 30 VERIFIED PUBLIC LAYERS IN CALIFORNIA SOUTH OF SAN JOSE (TOTAL = 50) ---
+        # UCSB GeoData Live Public WMS (Santa Barbara & San Luis Obispo Counties)
+        {
+            "id": "ucsb-3853-s3_2003_s3_santa_barbara",
+            "dct_title_s": "City of Santa Barbara Boundary, Santa Barbara County, California (UCSB WMS)",
+            "dct_description_s": (
+                "Public municipal boundary polygon for the City of Santa Barbara, served directly via "
+                "UC Santa Barbara Library GeoData OGC WMS."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2003"],
+            "dct_spatial_sm": ["Santa Barbara, California", "Santa Barbara County, California"],
+            "dc_subject_sm": ["Boundaries", "Cities", "WMS", "Southern California"],
+            "solr_year_i": 2003,
+            "dcat_bbox": "ENVELOPE(-119.86057, -119.63932, 34.46531, 34.39344)",
+            "bbox_array": [-119.86057, 34.39344, -119.63932, 34.46531],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s3_2003_s3_santa_barbara",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s3_2003_s3_santa_barbara",
+            },
+            "default_style": {"opacity": 0.72},
+        },
+        {
+            "id": "ucsb-3853-s3_2002_s3_reg_ucsb_2",
+            "dct_title_s": "UC Santa Barbara Campus Boundary, Isla Vista & Goleta (UCSB WMS)",
+            "dct_description_s": (
+                "Campus land boundary of the University of California, Santa Barbara along Goleta Point "
+                "and Isla Vista from UCSB Library GeoData."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2002"],
+            "dct_spatial_sm": ["Santa Barbara County, California", "Goleta, California"],
+            "dc_subject_sm": ["Boundaries", "Universities", "Campus", "WMS"],
+            "solr_year_i": 2002,
+            "dcat_bbox": "ENVELOPE(-119.88506, -119.83836, 34.42499, 34.40394)",
+            "bbox_array": [-119.88506, 34.40394, -119.83836, 34.42499],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s3_2002_s3_reg_ucsb_2",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s3_2002_s3_reg_ucsb_2",
+            },
+            "default_style": {"opacity": 0.78},
+        },
+        {
+            "id": "ucsb-3853-s3_2002_s3_bikeways",
+            "dct_title_s": "Bikeways Network, Santa Barbara County, California (UCSB WMS)",
+            "dct_description_s": (
+                "Regional Class I, II, and III bicycle corridors across Santa Barbara County, "
+                "Carpinteria, Goleta, Lompoc, and Santa Maria."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Line",
+            "dct_temporal_sm": ["2002"],
+            "dct_spatial_sm": ["Santa Barbara County, California"],
+            "dc_subject_sm": ["Transportation", "Bicycle trails", "Infrastructure", "WMS"],
+            "solr_year_i": 2002,
+            "dcat_bbox": "ENVELOPE(-120.64906, -119.46212, 35.00602, 34.35977)",
+            "bbox_array": [-120.64906, 34.35977, -119.46212, 35.00602],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s3_2002_s3_bikeways",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s3_2002_s3_bikeways",
+            },
+            "default_style": {"opacity": 0.80},
+        },
+        {
+            "id": "ucsb-3853-s3_2002_s3_prt_parks",
+            "dct_title_s": "Parks & Open Space, Santa Barbara County, California (UCSB WMS)",
+            "dct_description_s": (
+                "Public county, state, and municipal parks and coastal recreation areas across "
+                "Santa Barbara County, California."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2002"],
+            "dct_spatial_sm": ["Santa Barbara County, California"],
+            "dc_subject_sm": ["Parks", "Recreation", "Open space", "WMS"],
+            "solr_year_i": 2002,
+            "dcat_bbox": "ENVELOPE(-120.65775, -119.44640, 34.99059, 34.35553)",
+            "bbox_array": [-120.65775, 34.35553, -119.44640, 34.99059],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s3_2002_s3_prt_parks",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s3_2002_s3_prt_parks",
+            },
+            "default_style": {"opacity": 0.72},
+        },
+        {
+            "id": "ucsb-3853-s3_2002_s3_prt_trails",
+            "dct_title_s": "Hiking & Frontcountry Trails, Santa Barbara County (UCSB WMS)",
+            "dct_description_s": (
+                "Public trail network spanning the Santa Ynez Mountains, Los Padres National Forest "
+                "frontcountry, and Santa Barbara coastline."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Line",
+            "dct_temporal_sm": ["2002"],
+            "dct_spatial_sm": ["Santa Barbara County, California"],
+            "dc_subject_sm": ["Trails", "Recreation", "Mountains", "WMS"],
+            "solr_year_i": 2002,
+            "dcat_bbox": "ENVELOPE(-120.61441, -119.43807, 35.12191, 34.37724)",
+            "bbox_array": [-120.61441, 34.37724, -119.43807, 35.12191],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s3_2002_s3_prt_trails",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s3_2002_s3_prt_trails",
+            },
+            "default_style": {"opacity": 0.80},
+        },
+        {
+            "id": "ucsb-3853-s3_2002_s3_res_ground_wtr_basins",
+            "dct_title_s": "Groundwater Basins, Santa Barbara County, California (UCSB WMS)",
+            "dct_description_s": (
+                "Hydrogeological groundwater basin boundaries across Santa Barbara County, including "
+                "Santa Maria, Santa Ynez, Cuyama, and Goleta basins."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2002"],
+            "dct_spatial_sm": ["Santa Barbara County, California"],
+            "dc_subject_sm": ["Hydrology", "Groundwater", "InlandWaters", "WMS"],
+            "solr_year_i": 2002,
+            "dcat_bbox": "ENVELOPE(-120.67047, -119.22836, 35.06635, 34.35757)",
+            "bbox_array": [-120.67047, 34.35757, -119.22836, 35.06635],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s3_2002_s3_res_ground_wtr_basins",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s3_2002_s3_res_ground_wtr_basins",
+            },
+            "default_style": {"opacity": 0.65},
+        },
+        {
+            "id": "ucsb-3853-s3_2002_s3_reg_community_plans",
+            "dct_title_s": "Community Plan Areas, Santa Barbara County, California (UCSB WMS)",
+            "dct_description_s": (
+                "Official Santa Barbara County Planning & Development community plan boundaries "
+                "including Montecito, Goleta, Orcutt, and Summerland."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2002"],
+            "dct_spatial_sm": ["Santa Barbara County, California"],
+            "dc_subject_sm": ["PlanningCadastre", "Land use", "Zoning", "WMS"],
+            "solr_year_i": 2002,
+            "dcat_bbox": "ENVELOPE(-120.50581, -119.53006, 34.92123, 34.38952)",
+            "bbox_array": [-120.50581, 34.38952, -119.53006, 34.92123],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s3_2002_s3_reg_community_plans",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s3_2002_s3_reg_community_plans",
+            },
+            "default_style": {"opacity": 0.68},
+        },
+        {
+            "id": "ucsb-3853-s27_2013_s2_contours_slo",
+            "dct_title_s": "San Luis Obispo Planning Area Topographic Contours (UCSB WMS)",
+            "dct_description_s": (
+                "Elevation contour lines across the San Luis Obispo planning area and surrounding "
+                "Central Coast hills from UCSB Library GeoData."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Line",
+            "dct_temporal_sm": ["2013"],
+            "dct_spatial_sm": ["San Luis Obispo County, California", "Central Coast, California"],
+            "dc_subject_sm": ["Elevation", "Contours", "Topography", "WMS"],
+            "solr_year_i": 2013,
+            "dcat_bbox": "ENVELOPE(-120.79476, -120.50123, 35.40269, 35.16335)",
+            "bbox_array": [-120.79476, 35.16335, -120.50123, 35.40269],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s27_2013_s2_contours_slo",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s27_2013_s2_contours_slo",
+            },
+            "default_style": {"opacity": 0.72},
+        },
+        {
+            "id": "ucsb-3853-s27_2013_s2_ag_crops",
+            "dct_title_s": "Agricultural Crops & Vineyards, San Luis Obispo County (UCSB WMS)",
+            "dct_description_s": (
+                "Agricultural land use and crop polygons across San Luis Obispo County, Paso Robles, "
+                "Edna Valley, and Arroyo Grande."
+            ),
+            "dct_provenance_s": "UC Santa Barbara GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2013"],
+            "dct_spatial_sm": ["San Luis Obispo County, California"],
+            "dc_subject_sm": ["Farming", "Agriculture", "Land use", "WMS"],
+            "solr_year_i": 2013,
+            "dcat_bbox": "ENVELOPE(-121.19194, -119.48130, 35.79976, 34.86633)",
+            "bbox_array": [-121.19194, 34.86633, -119.48130, 35.79976],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.library.ucsb.edu/catalog/3853-s27_2013_s2_ag_crops",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoserver.geodata.library.ucsb.edu/geoserver/wms",
+                "urn:wms:layers": "public:3853-s27_2013_s2_ag_crops",
+            },
+            "default_style": {"opacity": 0.68},
+        },
+        # UC Berkeley GeoData Live Public WMS (Kern & Fresno Counties — South of San Jose)
+        {
+            "id": "berkeley-s7g397",
+            "dct_title_s": "Roads Network, Kern County, California, 2014 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Public street and highway centerlines across Kern County, Bakersfield, Tehachapi, "
+                "and Mojave Desert corridors from UC Berkeley Library GeoData."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Line",
+            "dct_temporal_sm": ["2014"],
+            "dct_spatial_sm": ["Kern County, California", "Bakersfield, California"],
+            "dc_subject_sm": ["Transportation", "Roads", "Infrastructure", "WMS"],
+            "solr_year_i": 2014,
+            "dcat_bbox": "ENVELOPE(-120.25473, -117.57061, 35.81795, 34.74667)",
+            "bbox_array": [-120.25473, 34.74667, -117.57061, 35.81795],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s7g397",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s7g397",
+            },
+            "default_style": {"opacity": 0.78},
+        },
+        {
+            "id": "berkeley-s7h67t",
+            "dct_title_s": "General Plan Land Use Designations, Kern County, 2009 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Countywide general plan land use designations across Kern County, Central Valley "
+                "farmland, and the Tehachapi foothills."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2009"],
+            "dct_spatial_sm": ["Kern County, California"],
+            "dc_subject_sm": ["PlanningCadastre", "Land use", "Regional planning", "WMS"],
+            "solr_year_i": 2009,
+            "dcat_bbox": "ENVELOPE(-120.19867, -117.61578, 35.80888, 34.77240)",
+            "bbox_array": [-120.19867, 34.77240, -117.61578, 35.80888],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s7h67t",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s7h67t",
+            },
+            "default_style": {"opacity": 0.65},
+        },
+        {
+            "id": "berkeley-s70h3r",
+            "dct_title_s": "Zoning Districts, Kern County, California, 2014 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Official zoning district polygons across unincorporated Kern County from "
+                "UC Berkeley Library GeoData OGC WMS."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2014"],
+            "dct_spatial_sm": ["Kern County, California"],
+            "dc_subject_sm": ["Zoning", "PlanningCadastre", "Land use", "WMS"],
+            "solr_year_i": 2014,
+            "dcat_bbox": "ENVELOPE(-120.19867, -117.62743, 35.80888, 34.77240)",
+            "bbox_array": [-120.19867, 34.77240, -117.62743, 35.80888],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s70h3r",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s70h3r",
+            },
+            "default_style": {"opacity": 0.65},
+        },
+        {
+            "id": "berkeley-s7n672",
+            "dct_title_s": "County Boundary, Kern County, California, 2014 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Official administrative county boundary for Kern County in Southern San Joaquin "
+                "Valley and Mojave California."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2014"],
+            "dct_spatial_sm": ["Kern County, California"],
+            "dc_subject_sm": ["Boundaries", "Counties", "WMS"],
+            "solr_year_i": 2014,
+            "dcat_bbox": "ENVELOPE(-120.19867, -117.61579, 35.80888, 34.77242)",
+            "bbox_array": [-120.19867, 34.77242, -117.61579, 35.80888],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s7n672",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s7n672",
+            },
+            "default_style": {"opacity": 0.60},
+        },
+        {
+            "id": "berkeley-s74962",
+            "dct_title_s": "Watercourses & Rivers, Kern County, California, 2002 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Natural streams, creeks, and the Kern River hydrological network across Kern County "
+                "and the southern Sierra Nevada foothills."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Line",
+            "dct_temporal_sm": ["2002"],
+            "dct_spatial_sm": ["Kern County, California"],
+            "dc_subject_sm": ["InlandWaters", "Rivers", "Hydrology", "WMS"],
+            "solr_year_i": 2002,
+            "dcat_bbox": "ENVELOPE(-119.87065, -117.88583, 35.82371, 34.80324)",
+            "bbox_array": [-119.87065, 34.80324, -117.88583, 35.82371],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s74962",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s74962",
+            },
+            "default_style": {"opacity": 0.80},
+        },
+        {
+            "id": "berkeley-s72h4r",
+            "dct_title_s": "Irrigation Canals & Aqueducts, Kern County, 2003 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Agricultural irrigation canals and water conveyance channels serving the southern "
+                "San Joaquin Valley and Bakersfield region."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Line",
+            "dct_temporal_sm": ["2003"],
+            "dct_spatial_sm": ["Kern County, California", "San Joaquin Valley, California"],
+            "dc_subject_sm": ["InlandWaters", "Canals", "Irrigation", "WMS"],
+            "solr_year_i": 2003,
+            "dcat_bbox": "ENVELOPE(-119.86903, -117.88629, 35.80313, 34.80571)",
+            "bbox_array": [-119.86903, 34.80571, -117.88629, 35.80313],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s72h4r",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s72h4r",
+            },
+            "default_style": {"opacity": 0.80},
+        },
+        {
+            "id": "berkeley-s75t1n",
+            "dct_title_s": "Public Schools, Kern County, California, 2014 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Point locations of public K-12 schools across Kern County and metropolitan Bakersfield "
+                "served via UC Berkeley GeoData WMS."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Point",
+            "dct_temporal_sm": ["2014"],
+            "dct_spatial_sm": ["Kern County, California", "Bakersfield, California"],
+            "dc_subject_sm": ["Society", "Schools", "Education", "WMS"],
+            "solr_year_i": 2014,
+            "dcat_bbox": "ENVELOPE(-119.76991, -117.63309, 35.79018, 34.79067)",
+            "bbox_array": [-119.76991, 34.79067, -117.63309, 35.79018],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s75t1n",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s75t1n",
+            },
+            "default_style": {"opacity": 0.85},
+        },
+        {
+            "id": "berkeley-s79m4z",
+            "dct_title_s": "High School Districts, Kern County, California, 2004 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "High school attendance district boundaries across Kern County and surrounding "
+                "Central Valley communities from UC Berkeley GeoData."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Polygon",
+            "dct_temporal_sm": ["2004"],
+            "dct_spatial_sm": ["Kern County, California"],
+            "dc_subject_sm": ["Boundaries", "School districts", "Education", "WMS"],
+            "solr_year_i": 2004,
+            "dcat_bbox": "ENVELOPE(-120.20130, -117.42033, 35.94309, 34.77232)",
+            "bbox_array": [-120.20130, 34.77232, -117.42033, 35.94309],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s79m4z",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s79m4z",
+            },
+            "default_style": {"opacity": 0.65},
+        },
+        {
+            "id": "berkeley-s7nx0n",
+            "dct_title_s": "Street Addresses, Fresno County, California, 2016 (UC Berkeley WMS)",
+            "dct_description_s": (
+                "Comprehensive address point dataset across Fresno County, Clovis, Selma, and "
+                "central San Joaquin Valley communities south of San Jose."
+            ),
+            "dct_provenance_s": "UC Berkeley GeoData",
+            "layer_geom_type_s": "Point",
+            "dct_temporal_sm": ["2016"],
+            "dct_spatial_sm": ["Fresno County, California", "Fresno, California"],
+            "dc_subject_sm": ["Location", "Addresses", "PlanningCadastre", "WMS"],
+            "solr_year_i": 2016,
+            "dcat_bbox": "ENVELOPE(-120.88004, -118.72928, 37.25703, 35.99862)",
+            "bbox_array": [-120.88004, 35.99862, -118.72928, 37.25703],
+            "layer_source_type": "wms",
+            "dct_references_s": {
+                "http://schema.org/url": "https://geodata.lib.berkeley.edu/catalog/berkeley-s7nx0n",
+                "http://www.opengis.net/def/serviceType/ogc/wms": "https://geoservices.lib.berkeley.edu/geoserver/wms",
+                "urn:wms:layers": "s7nx0n",
+            },
+            "default_style": {"opacity": 0.80},
+        },
+        # Verified Allmaps IIIF Georeferenced Historical Maps — California South of San Jose
+        {
+            "id": "allmaps-stanford-san-diego-bay",
+            "dct_title_s": "Historic San Diego Bay & Harbor Map (Stanford Libraries IIIF / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced historical map of San Diego Bay, Downtown San Diego, and Coronado "
+                "from Stanford University Libraries IIIF Stacks warped via Allmaps."
+            ),
+            "dct_provenance_s": "Stanford University Libraries / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1915", "1910s"],
+            "dct_spatial_sm": ["San Diego, California", "San Diego County, California"],
+            "dc_subject_sm": ["Historical maps", "Harbors", "IIIF", "Allmaps"],
+            "solr_year_i": 1915,
+            "dcat_bbox": "ENVELOPE(-117.17168, -117.10405, 32.72527, 32.68055)",
+            "bbox_array": [-117.17168, 32.68055, -117.10405, 32.72527],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://stacks.stanford.edu/image/iiif/ys267sm3287/ys267sm3287_0001/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/3265fe3c7950d901",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/3265fe3c7950d901/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "3265fe3c7950d901"},
+        },
+        {
+            "id": "allmaps-rumsey-san-diego-metro",
+            "dct_title_s": "San Diego, Coronado & Mission Bay Historical Street Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Early 20th-century georeferenced street and transit map of San Diego, Balboa Park, "
+                "Coronado, Point Loma, and Mission Bay from the David Rumsey Map Collection."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1928", "1920s"],
+            "dct_spatial_sm": ["San Diego, California", "Coronado, California"],
+            "dc_subject_sm": ["Historical maps", "Street maps", "IIIF", "Allmaps"],
+            "solr_year_i": 1928,
+            "dcat_bbox": "ENVELOPE(-117.25921, -117.05529, 32.80861, 32.68919)",
+            "bbox_array": [-117.25921, 32.68919, -117.05529, 32.80861],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~248694~5516005/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/b0df1bdef7b8ddc2",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/b0df1bdef7b8ddc2/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "b0df1bdef7b8ddc2"},
+        },
+        {
+            "id": "allmaps-stanford-socal-basin",
+            "dct_title_s": "Southern California Coast & Los Angeles Basin Map (Stanford IIIF / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced regional historical map covering Santa Monica Bay, Los Angeles Basin, "
+                "San Gabriel Valley, and Orange County from Stanford University Libraries IIIF."
+            ),
+            "dct_provenance_s": "Stanford University Libraries / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1920", "1920s"],
+            "dct_spatial_sm": ["Los Angeles, California", "Orange County, California"],
+            "dc_subject_sm": ["Historical maps", "Regional maps", "IIIF", "Allmaps"],
+            "solr_year_i": 1920,
+            "dcat_bbox": "ENVELOPE(-118.80716, -117.73719, 34.05918, 33.70587)",
+            "bbox_array": [-118.80716, 33.70587, -117.73719, 34.05918],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://stacks.stanford.edu/image/iiif/mh755bp4928/mh755bp4928_0001/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/364978a622c7d752",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/364978a622c7d752/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.80, "allmaps_id": "364978a622c7d752"},
+        },
+        {
+            "id": "allmaps-rumsey-santa-barbara-county",
+            "dct_title_s": "Santa Barbara County & Channel Coast Historical Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced historical map of Santa Barbara, Goleta, Santa Ynez Valley, and Lompoc "
+                "along the Central Coast from the David Rumsey Map Collection."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1925", "1920s"],
+            "dct_spatial_sm": ["Santa Barbara, California", "Santa Barbara County, California"],
+            "dc_subject_sm": ["Historical maps", "Coasts", "IIIF", "Allmaps"],
+            "solr_year_i": 1925,
+            "dcat_bbox": "ENVELOPE(-120.67308, -119.48423, 35.26796, 34.38400)",
+            "bbox_array": [-120.67308, 34.38400, -119.48423, 35.26796],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~247353~5515387/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/1f576b95ba1206b6",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/1f576b95ba1206b6/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.84, "allmaps_id": "1f576b95ba1206b6"},
+        },
+        {
+            "id": "allmaps-rumsey-monterey-peninsula",
+            "dct_title_s": "Monterey, Pacific Grove & Carmel Historical Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced early 20th-century coastal map of Monterey Peninsula, Pacific Grove, "
+                "Pebble Beach, and Carmel-by-the-Sea south of San Jose."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1924", "1920s"],
+            "dct_spatial_sm": ["Monterey, California", "Monterey County, California"],
+            "dc_subject_sm": ["Historical maps", "Coasts", "IIIF", "Allmaps"],
+            "solr_year_i": 1924,
+            "dcat_bbox": "ENVELOPE(-121.96317, -121.88658, 36.63337, 36.56051)",
+            "bbox_array": [-121.96317, 36.56051, -121.88658, 36.63337],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~264137~5524591/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/8404be79682f6402",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/8404be79682f6402/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "8404be79682f6402"},
+        },
+        {
+            "id": "allmaps-rumsey-monterey-delmonte",
+            "dct_title_s": "Monterey Bay & Del Monte Survey Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Detailed georeferenced street and shoreline survey of Monterey, Del Monte, and "
+                "Pacific Grove with 18 ground control points via Allmaps."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1928", "1920s"],
+            "dct_spatial_sm": ["Monterey, California", "Pacific Grove, California"],
+            "dc_subject_sm": ["Historical maps", "Street maps", "IIIF", "Allmaps"],
+            "solr_year_i": 1928,
+            "dcat_bbox": "ENVELOPE(-121.97067, -121.89643, 36.62444, 36.54054)",
+            "bbox_array": [-121.97067, 36.54054, -121.89643, 36.62444],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~248601~5515967/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/140a2790122fc769",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/140a2790122fc769/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "140a2790122fc769"},
+        },
+        {
+            "id": "allmaps-rumsey-fresno-city",
+            "dct_title_s": "Historic City of Fresno Street & Railway Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced early 20th-century street grid, Southern Pacific railroad yards, "
+                "and neighborhoods of Fresno in California's San Joaquin Valley."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1928", "1920s"],
+            "dct_spatial_sm": ["Fresno, California", "Fresno County, California"],
+            "dc_subject_sm": ["Historical maps", "Railways", "IIIF", "Allmaps"],
+            "solr_year_i": 1928,
+            "dcat_bbox": "ENVELOPE(-119.82686, -119.74541, 36.77969, 36.70672)",
+            "bbox_array": [-119.82686, 36.70672, -119.74541, 36.77969],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~248616~5515973/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/fb7dfd6f508257e3",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/fb7dfd6f508257e3/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "fb7dfd6f508257e3"},
+        },
+        {
+            "id": "allmaps-rumsey-pasadena-altadena",
+            "dct_title_s": "Historic Pasadena, Altadena & Arroyo Seco Street Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced 1920s map of Pasadena, South Pasadena, Altadena, and San Marino "
+                "including Pacific Electric lines and the Arroyo Seco."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1928", "1920s"],
+            "dct_spatial_sm": ["Pasadena, California", "Los Angeles County, California"],
+            "dc_subject_sm": ["Historical maps", "Street maps", "IIIF", "Allmaps"],
+            "solr_year_i": 1928,
+            "dcat_bbox": "ENVELOPE(-118.18824, -118.07330, 34.20398, 34.10655)",
+            "bbox_array": [-118.18824, 34.10655, -118.07330, 34.20398],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~248664~5515991/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/31a7b8b0640728bf",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/31a7b8b0640728bf/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "31a7b8b0640728bf"},
+        },
+        {
+            "id": "allmaps-rumsey-riverside-citrus",
+            "dct_title_s": "Historic Riverside & Inland Empire Citrus Belt Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "High-accuracy 25-GCP georeferenced historical map of Riverside, Magnolia Avenue, "
+                "Mount Rubidoux, and Santa Ana River citrus tracts."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1928", "1920s"],
+            "dct_spatial_sm": ["Riverside, California", "Riverside County, California"],
+            "dc_subject_sm": ["Historical maps", "Agriculture", "IIIF", "Allmaps"],
+            "solr_year_i": 1928,
+            "dcat_bbox": "ENVELOPE(-117.48368, -117.31365, 34.04758, 33.88777)",
+            "bbox_array": [-117.48368, 33.88777, -117.31365, 34.04758],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~248682~5515999/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/4451b318318f9dd6",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/4451b318318f9dd6/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "4451b318318f9dd6"},
+        },
+        {
+            "id": "allmaps-rumsey-anaheim-oc",
+            "dct_title_s": "Historic Anaheim & Orange County Street Grid Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced historical street and parcel map of central Anaheim and surrounding "
+                "Orange County groves prior to freeway construction."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1928", "1920s"],
+            "dct_spatial_sm": ["Anaheim, California", "Orange County, California"],
+            "dc_subject_sm": ["Historical maps", "Street maps", "IIIF", "Allmaps"],
+            "solr_year_i": 1928,
+            "dcat_bbox": "ENVELOPE(-117.94155, -117.89855, 33.84737, 33.81814)",
+            "bbox_array": [-117.94155, 33.81814, -117.89855, 33.84737],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~248690~5516003/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/f9cd24079dcbf58a",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/f9cd24079dcbf58a/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "f9cd24079dcbf58a"},
+        },
+        {
+            "id": "allmaps-rumsey-santa-cruz",
+            "dct_title_s": "Historic Santa Cruz & Monterey Bay North Shore Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Georeferenced 20-GCP historical street and coastal railway map of Santa Cruz, "
+                "San Lorenzo River, and Twin Lakes south of San Jose."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1928", "1920s"],
+            "dct_spatial_sm": ["Santa Cruz, California", "Santa Cruz County, California"],
+            "dc_subject_sm": ["Historical maps", "Coasts", "IIIF", "Allmaps"],
+            "solr_year_i": 1928,
+            "dcat_bbox": "ENVELOPE(-122.05841, -121.99055, 36.99160, 36.95354)",
+            "bbox_array": [-122.05841, 36.95354, -121.99055, 36.99160],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~248610~5515970/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/e1820e40015ac0a2",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/e1820e40015ac0a2/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.85, "allmaps_id": "e1820e40015ac0a2"},
+        },
+        {
+            "id": "allmaps-rumsey-bakersfield-kern",
+            "dct_title_s": "Historic Bakersfield & Kern County Survey Map (Rumsey / Allmaps)",
+            "dct_description_s": (
+                "Detailed 49-GCP georeferenced regional map of Bakersfield, Kern River oil fields, "
+                "and southern San Joaquin Valley townships."
+            ),
+            "dct_provenance_s": "David Rumsey Map Collection / Allmaps",
+            "layer_geom_type_s": "Raster",
+            "dct_temporal_sm": ["1912", "1910s"],
+            "dct_spatial_sm": ["Bakersfield, California", "Kern County, California"],
+            "dc_subject_sm": ["Historical maps", "Regional maps", "IIIF", "Allmaps"],
+            "solr_year_i": 1912,
+            "dcat_bbox": "ENVELOPE(-120.06628, -118.59057, 36.13742, 35.09087)",
+            "bbox_array": [-120.06628, 35.09087, -118.59057, 36.13742],
+            "layer_source_type": "allmaps",
+            "dct_references_s": {
+                "http://iiif.io/api/image": "https://www.davidrumsey.com/luna/servlet/iiif/RUMSEY~8~1~207690~3003426/info.json",
+                "https://allmaps.org/annotation": "https://annotations.allmaps.org/maps/78a05a8795044d7c",
+                "https://schema.org/DownloadAction": "https://tiles.allmaps.org/maps/78a05a8795044d7c/{z}/{x}/{y}.png",
+            },
+            "default_style": {"opacity": 0.82, "allmaps_id": "78a05a8795044d7c"},
+        },
     ]
 
     with conn.cursor() as cur:
@@ -1127,16 +1822,24 @@ def seed_geoblacklight_catalog(conn):
 
 
 def main():
+    catalog_only = "--catalog-only" in sys.argv
     print("[seed] Waiting for PostGIS 16 on 127.0.0.1:5432...")
     wait_for_postgres()
     conn = psycopg2.connect(DB_DSN)
     try:
-        init_schema(conn)
-        with httpx.Client(follow_redirects=True, headers=HEADERS) as client:
-            seed_la_vectors(conn, client)
-            seed_ucsb_framefinder_la(conn, client)
-        seed_geoblacklight_catalog(conn)
-        print("[seed] PostGIS 16 database initialization complete!")
+        if catalog_only:
+            with conn.cursor() as cur:
+                cur.execute("TRUNCATE TABLE geoblacklight_catalog;")
+            conn.commit()
+            seed_geoblacklight_catalog(conn)
+            print("[seed] Local geoblacklight_catalog cache refreshed!")
+        else:
+            init_schema(conn)
+            with httpx.Client(follow_redirects=True, headers=HEADERS) as client:
+                seed_la_vectors(conn, client)
+                seed_ucsb_framefinder_la(conn, client)
+            seed_geoblacklight_catalog(conn)
+            print("[seed] PostGIS 16 database initialization complete!")
     finally:
         conn.close()
 
